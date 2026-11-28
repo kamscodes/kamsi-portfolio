@@ -433,10 +433,13 @@ button {
 .hero-grid,
 .hero-container {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: center;
-  gap: 36px;
+  justify-content: center;
+  gap: 32px;
   text-align: center;
+  max-width: 820px;
+  margin: 0 auto;
 }
 
 .hero-content {
@@ -608,7 +611,7 @@ button {
   height: 240px;
   border-radius: 50%;
   object-fit: cover;
-  object-position: top center;
+  object-position: 68% 18%;
   border: 3px solid var(--accent);
   box-shadow: 0 0 35px rgba(184, 0, 230, 0.45),
               0 0 75px rgba(184, 0, 230, 0.18);
@@ -1194,19 +1197,22 @@ footer p span {
     font-size: 0.92rem;
   }
 
-  /* Hero Desktop Two-Column */
+  /* Hero Desktop Centered Layout */
   .hero {
-    padding-top: calc(var(--nav-height) + 32px);
-    padding-bottom: 48px;
+    padding-top: calc(var(--nav-height) + 36px);
+    padding-bottom: 56px;
   }
 
   .hero-grid,
   .hero-container {
-    display: grid;
-    grid-template-columns: 1.2fr 0.8fr;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 56px;
-    text-align: left;
+    justify-content: center;
+    gap: 36px;
+    text-align: center;
+    max-width: 820px;
+    margin: 0 auto;
   }
 
   .hero-greeting {
@@ -1214,22 +1220,23 @@ footer p span {
   }
 
   .hero-bio {
-    margin: 0 0 28px;
+    margin: 0 auto 28px;
+    max-width: 680px;
   }
 
   .social-links,
   .hero-socials {
-    justify-content: flex-start;
+    justify-content: center;
   }
 
   .hero-actions,
   .hero-cta {
-    justify-content: flex-start;
+    justify-content: center;
   }
 
   .hero-photo {
-    width: 320px;
-    height: 320px;
+    width: 280px;
+    height: 280px;
   }
 
   /* Skills Desktop */
