@@ -9,11 +9,11 @@
   --surface: #1a1b20;
   --surface-hover: #23242c;
 
-  --accent: #e6007e;
-  --accent-hover: #ff1a95;
-  --accent-dim: rgba(230, 0, 126, 0.14);
-  --accent-border: rgba(230, 0, 126, 0.45);
-  --accent-glow: rgba(230, 0, 126, 0.55);
+  --accent: #b800e6;
+  --accent-hover: #cf1aff;
+  --accent-dim: rgba(184, 0, 230, 0.14);
+  --accent-border: rgba(184, 0, 230, 0.45);
+  --accent-glow: rgba(184, 0, 230, 0.55);
 
   --text: #ffffff;
   --text-dim: #b3b5be;
@@ -423,7 +423,7 @@ button {
   align-items: center;
   padding-top: calc(var(--nav-height) + 24px);
   padding-bottom: 56px;
-  background: radial-gradient(circle at 50% 25%, rgba(230, 0, 126, 0.12) 0%, transparent 60%),
+  background: radial-gradient(circle at 50% 25%, rgba(184, 0, 230, 0.12) 0%, transparent 60%),
               var(--bg);
   position: relative;
   overflow: hidden;
@@ -623,16 +623,16 @@ button {
   object-position: 68% 18%;
   border: 4px solid var(--accent);
   box-shadow: 0 0 35px var(--accent),
-              0 0 70px rgba(230, 0, 126, 0.45),
-              0 0 110px rgba(230, 0, 126, 0.2);
+              0 0 70px rgba(184, 0, 230, 0.45),
+              0 0 110px rgba(184, 0, 230, 0.2);
   transition: transform 0.4s ease, box-shadow 0.4s ease;
 }
 
 .hero-photo:hover {
   transform: scale(1.02);
   box-shadow: 0 0 45px var(--accent),
-              0 0 90px rgba(230, 0, 126, 0.65),
-              0 0 130px rgba(230, 0, 126, 0.3);
+              0 0 90px rgba(184, 0, 230, 0.65),
+              0 0 130px rgba(184, 0, 230, 0.3);
 }
 
 .typing-cursor {
@@ -1225,7 +1225,7 @@ footer p span {
   .hero {
     padding-top: calc(var(--nav-height) + 48px);
     padding-bottom: 64px;
-    background: radial-gradient(circle at 75% 40%, rgba(230, 0, 126, 0.12) 0%, transparent 55%),
+    background: radial-gradient(circle at 75% 40%, rgba(184, 0, 230, 0.12) 0%, transparent 55%),
                 var(--bg);
   }
 
@@ -1299,8 +1299,8 @@ footer p span {
     height: clamp(340px, 32vw, 420px);
     border: 4px solid var(--accent);
     box-shadow: 0 0 35px var(--accent),
-                0 0 75px rgba(230, 0, 126, 0.45),
-                0 0 120px rgba(230, 0, 126, 0.25);
+                0 0 75px rgba(184, 0, 230, 0.45),
+                0 0 120px rgba(184, 0, 230, 0.25);
   }
 
   /* Skills Desktop */
