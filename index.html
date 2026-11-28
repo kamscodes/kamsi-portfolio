@@ -270,17 +270,8 @@
               <span class="project-status">Active / Live</span>
             </div>
             <p class="project-description">
-              A production-grade P2P escrow platform acting as a trusted third party — securing buyer funds and releasing them only when agreed transaction conditions are met. Built with microservice-inspired modular architecture and enterprise fintech security.
+              A production-grade P2P fintech escrow platform securing buyer funds and releasing payouts automatically via state-machine transaction workflows, Paystack webhooks, and automated KYC verification.
             </p>
-            <ul class="project-features">
-              <li>State-machine engine lifecycle: CREATED → ACCEPTED → FUNDED → FULFILLED → RELEASED (or DISPUTED / CANCELLED)</li>
-              <li>Paystack webhook integration with HMAC SHA-512 signature verification, idempotency guards, and automated escrow holds &amp; payouts</li>
-              <li>Automated KYC verification pipeline validating citizen NIN &amp; DOB against federal identity registries (IdentityPass / VerifyMe)</li>
-              <li>Dispute resolution center with multipart evidence uploads (images/docs) to encrypted AWS S3 buckets with admin resolution overrides</li>
-              <li>Enterprise administration portal with granular RBAC (Super Admin, Compliance Officer, Finance Admin) &amp; live runtime config</li>
-              <li>Financial analytics dashboard with transaction timelines, dispute ratios, and exportable audit reports</li>
-              <li>Production resilience: Flyway database migrations, MapStruct DTO mappings, and Docker containerization</li>
-            </ul>
             <div class="project-tech">
               <span class="tech-tag">Java 21</span>
               <span class="tech-tag">Spring Boot 3.2</span>
@@ -288,12 +279,35 @@
               <span class="tech-tag">Spring Security</span>
               <span class="tech-tag">React 18</span>
               <span class="tech-tag">TypeScript</span>
+              <span class="tech-tag">AWS S3</span>
               <span class="tech-tag">Docker</span>
             </div>
             <div class="project-links">
               <a href="https://trustvault-escrow-fznr.vercel.app" target="_blank" rel="noopener noreferrer" class="project-link">
                 Live Platform ↗
               </a>
+            </div>
+
+            <!-- Live Preview Frame -->
+            <div class="project-preview-frame">
+              <div class="preview-bar">
+                <div class="preview-bar-dots">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="preview-url">
+                  <span class="preview-lock">🔒</span> trustvault-escrow-fznr.vercel.app
+                </div>
+                <div class="preview-live-badge">LIVE</div>
+                <a class="preview-open-btn" href="https://trustvault-escrow-fznr.vercel.app" target="_blank" rel="noopener noreferrer">↗ Open</a>
+              </div>
+              <div class="iframe-container">
+                <iframe
+                  src="https://trustvault-escrow-fznr.vercel.app"
+                  title="TrustVault Escrow — Live Preview"
+                  loading="lazy"
+                  sandbox="allow-scripts allow-same-origin allow-forms"
+                ></iframe>
+              </div>
             </div>
           </article>
 
@@ -304,24 +318,14 @@
               <span class="project-status">Active / Live</span>
             </div>
             <p class="project-description">
-              A full‑stack e‑commerce storefront built with modern web technologies. Features a public product catalog, client‑side shopping cart, integrated checkout flow with Paystack webhook verification, and a password‑protected admin dashboard for inventory and order management.
+              A full-stack e-commerce storefront featuring dynamic product catalogs, client-side shopping cart, integrated Paystack checkout with webhook verification, and an authenticated admin control panel.
             </p>
-            <ul class="project-features">
-              <li>Dynamic product pages with responsive UI built on Next.js 15 (App Router) &amp; React 19</li>
-              <li>TailwindCSS 4 modern utility styling</li>
-              <li>Neon Postgres database accessed via Prisma ORM (with migrations &amp; seeding)</li>
-              <li>Integrated Paystack checkout (supporting test &amp; live modes) with secure webhook verification</li>
-              <li>Client‑side shopping cart and streamlined checkout flow</li>
-              <li>Password‑protected admin dashboard for real-time order tracking &amp; inventory management</li>
-              <li>Transactional order notifications powered by Resend</li>
-              <li>Real-time error monitoring with Sentry &amp; Next-Auth authentication</li>
-            </ul>
             <div class="project-tech">
               <span class="tech-tag">Next.js 15</span>
               <span class="tech-tag">React 19</span>
               <span class="tech-tag">TailwindCSS 4</span>
               <span class="tech-tag">Neon Postgres</span>
-              <span class="tech-tag">Prisma</span>
+              <span class="tech-tag">Prisma ORM</span>
               <span class="tech-tag">Paystack</span>
               <span class="tech-tag">Resend</span>
               <span class="tech-tag">Next-Auth</span>
@@ -332,6 +336,28 @@
               <a href="https://gaincope.com.ng" target="_blank" rel="noopener noreferrer" class="project-link">
                 Live Storefront ↗
               </a>
+            </div>
+
+            <!-- Live Preview Frame -->
+            <div class="project-preview-frame">
+              <div class="preview-bar">
+                <div class="preview-bar-dots">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="preview-url">
+                  <span class="preview-lock">🔒</span> gaincope.com.ng
+                </div>
+                <div class="preview-live-badge">LIVE</div>
+                <a class="preview-open-btn" href="https://gaincope.com.ng" target="_blank" rel="noopener noreferrer">↗ Open</a>
+              </div>
+              <div class="iframe-container">
+                <iframe
+                  src="https://gaincope.com.ng"
+                  title="Gaincope Storefront — Live Preview"
+                  loading="lazy"
+                  sandbox="allow-scripts allow-same-origin allow-forms"
+                ></iframe>
+              </div>
             </div>
           </article>
 
