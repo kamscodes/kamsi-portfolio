@@ -239,16 +239,32 @@
           <article class="experience-card fade-in">
             <div class="experience-header">
               <div>
+                <h3 class="experience-company">Gaincope</h3>
+                <p class="experience-role">Full-Stack Developer &amp; Platform Operations · Remote</p>
+              </div>
+              <span class="experience-date">Mar 2026 – Present</span>
+            </div>
+            <ul class="experience-bullets">
+              <li>Architected and built the full-stack Gaincope e-commerce storefront using Next.js 15, Prisma ORM, Neon Postgres, and Paystack payment gateway.</li>
+              <li>Engineered the public product catalog, client-side shopping cart, and a password-protected admin portal for daily order tracking and inventory management.</li>
+              <li>Implemented automated payment webhook verification with idempotency guards and transactional customer email workflows via Resend.</li>
+              <li>Oversee daily platform transactions, customer checkout reliability, and digital product merchandising operations.</li>
+            </ul>
+          </article>
+
+          <article class="experience-card fade-in">
+            <div class="experience-header">
+              <div>
                 <h3 class="experience-company">HNG Tech</h3>
-                <p class="experience-role">Backend Developer Intern · Lagos (Remote)</p>
+                <p class="experience-role">Backend Developer · Lagos (Remote)</p>
               </div>
               <span class="experience-date">May – Nov 2024</span>
             </div>
             <ul class="experience-bullets">
-              <li>Built and shipped backend API features in a fast-paced, deadline-driven collaborative team.</li>
-              <li>Tested and validated endpoints with Postman; participated in debugging and issue resolution.</li>
-              <li>Implemented request handling and structured error management for REST API endpoints.</li>
-              <li>Contributed via Git/GitHub — commits, pull requests, and code reviews on shared repositories.</li>
+              <li>Built and optimized backend API features in a fast-paced agile team environment while meeting weekly delivery milestones.</li>
+              <li>Designed and executed API test suites using Postman; investigated, debugged, and resolved production backend issues.</li>
+              <li>Implemented structured request validation, clean controller-service-repository patterns, and centralized exception handling for REST endpoints.</li>
+              <li>Collaborated via Git and GitHub across shared team repositories through feature branches, pull requests, and peer code reviews.</li>
             </ul>
           </article>
         </div>
@@ -269,17 +285,16 @@
               <span class="project-status">Active / Live</span>
             </div>
             <p class="project-description">
-              A fully-featured P2P escrow platform acting as a trusted third party — securing buyer funds and releasing them only when transaction conditions are met.
+              A production-grade P2P escrow platform acting as a trusted third party — securing buyer funds and releasing them only when agreed transaction conditions are met. Built with microservice-inspired modular architecture and enterprise fintech security.
             </p>
             <ul class="project-features">
-              <li>State-machine engine</li>
-              <li>Paystack webhook pipeline</li>
-              <li>Dispute resolution center</li>
-              <li>Automated KYC pipeline</li>
-              <li>Enterprise admin panel</li>
-              <li>Live system config</li>
-              <li>Analytics via Recharts</li>
-              <li>Flyway migrations</li>
+              <li>State-machine engine lifecycle: CREATED → ACCEPTED → FUNDED → FULFILLED → RELEASED (or DISPUTED / CANCELLED)</li>
+              <li>Paystack webhook integration with HMAC SHA-512 signature verification, idempotency guards, and automated escrow holds &amp; payouts</li>
+              <li>Automated KYC verification pipeline validating citizen NIN &amp; DOB against federal identity registries (IdentityPass / VerifyMe)</li>
+              <li>Dispute resolution center with multipart evidence uploads (images/docs) to encrypted AWS S3 buckets with admin resolution overrides</li>
+              <li>Enterprise administration portal with granular RBAC (Super Admin, Compliance Officer, Finance Admin) &amp; live runtime config</li>
+              <li>Financial analytics dashboard with transaction timelines, dispute ratios, and exportable audit reports</li>
+              <li>Production resilience: Flyway database migrations, MapStruct DTO mappings, and Docker containerization</li>
             </ul>
             <div class="project-tech">
               <span class="tech-tag">Java 21</span>
