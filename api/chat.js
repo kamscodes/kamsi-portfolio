@@ -1,3 +1,53 @@
+let cachedModel = null;
+let lastModelCheckTime = 0;
+
+async function getAvailableModel(apiKey) {
+  const now = Date.now();
+  // Cache model choice for 10 minutes
+  if (cachedModel && now - lastModelCheckTime < 10 * 60 * 1000) {
+    return cachedModel;
+  }
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, {
+      headers: {
+        'x-goog-api-key': apiKey,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const list = data.models || [];
+      const generateModels = list
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => m.name.replace(/^models\//, ''));
+
+      console.log('Available Gemini models for key:', generateModels);
+
+      // Preferred order: gemini-2.0-flash, gemini-2.5-flash, any flash model, or first available
+      const preferred =
+        generateModels.find(m => m === 'gemini-2.0-flash') ||
+        generateModels.find(m => m.includes('2.0-flash')) ||
+        generateModels.find(m => m.includes('flash')) ||
+        generateModels[0];
+
+      if (preferred) {
+        cachedModel = preferred;
+        lastModelCheckTime = now;
+        return preferred;
+      }
+    } else {
+      const errText = await res.text();
+      console.warn('Could not list models, status:', res.status, errText);
+    }
+  } catch (err) {
+    console.warn('Failed querying available models:', err.message);
+  }
+
+  return 'gemini-2.0-flash';
+}
+
 async function parseBody(req) {
   if (req.body) {
     if (typeof req.body === 'string') {
@@ -29,7 +79,7 @@ export default async function handler(req, res) {
   // CORS Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-goog-api-key');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -40,7 +90,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
-  // Check for common variations and case sensitivity in environment variable names
   const apiKey = (
     process.env.GEMINI_API_KEY ||
     process.env.GOOGLE_API_KEY ||
@@ -52,17 +101,10 @@ export default async function handler(req, res) {
   ).trim();
 
   if (!apiKey) {
-    const candidateKeys = Object.keys(process.env).filter(
-      k => /gemini|google|key/i.test(k)
-    );
-    const hint = candidateKeys.length > 0
-      ? ` Found related variable name(s): ${candidateKeys.join(', ')}.`
-      : '';
     return res.status(500).json({
-      error: `GEMINI_API_KEY is not configured on Vercel.${hint} Please verify the name in Vercel Settings -> Environment Variables, ensure "Production" is checked, and click Redeploy.`
+      error: 'GEMINI_API_KEY is not configured on Vercel. Please add it to Project Settings -> Environment Variables, ensure "Production" is checked, and click Redeploy.'
     });
   }
-
 
   try {
     const body = await parseBody(req);
@@ -139,61 +181,60 @@ Your mission is to answer questions from recruiters, hiring managers, and prospe
       parts: [{ text: message.slice(0, 1000) }]
     });
 
-    // Try gemini-2.0-flash first; fallback to gemini-1.5-flash if needed
-    const models = ['gemini-2.0-flash', 'gemini-1.5-flash'];
-    let replyText = null;
-    let lastErrorDetails = null;
+    // Dynamically query available models for this key
+    const activeModel = await getAvailableModel(apiKey);
+    console.log('Using model:', activeModel);
 
-    for (const model of models) {
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
 
-      try {
-        const geminiResponse = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: {
-              parts: [{ text: systemInstruction }]
-            },
-            contents: formattedContents,
-            generationConfig: {
-              temperature: 0.4,
-              maxOutputTokens: 500
-            }
-          })
-        });
-
-        if (geminiResponse.ok) {
-          const data = await geminiResponse.json();
-          replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (replyText) break;
-        } else {
-          const errText = await geminiResponse.text();
-          lastErrorDetails = errText;
-          console.error(`Gemini (${model}) error:`, errText);
-        }
-      } catch (err) {
-        lastErrorDetails = err.message;
-        console.error(`Fetch to Gemini (${model}) failed:`, err);
+    const requestPayload = {
+      systemInstruction: {
+        parts: [{ text: systemInstruction }]
+      },
+      contents: formattedContents,
+      generationConfig: {
+        temperature: 0.4,
+        maxOutputTokens: 500
       }
-    }
+    };
 
-    if (!replyText) {
-      let friendlyError = 'Could not generate a response from Gemini.';
+    const geminiResponse = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify(requestPayload)
+    });
+
+    if (!geminiResponse.ok) {
+      const errText = await geminiResponse.text();
+      console.error(`Gemini (${activeModel}) error:`, errText);
+
+      let friendlyError = `Google API returned status ${geminiResponse.status} for model "${activeModel}".`;
       try {
-        const parsed = JSON.parse(lastErrorDetails);
+        const parsed = JSON.parse(errText);
         if (parsed?.error?.message) {
           friendlyError = parsed.error.message;
         }
       } catch (_) {}
 
-      return res.status(502).json({
+      // Invalidate cached model so next call re-checks
+      cachedModel = null;
+
+      return res.status(geminiResponse.status).json({
         error: friendlyError,
-        details: lastErrorDetails
+        details: errText
       });
     }
 
+    const data = await geminiResponse.json();
+    const replyText =
+      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      "I'm sorry, I couldn't generate a response. Please reach out to Kamsi directly at Oyinatumbakamsi4@gmail.com.";
+
     return res.status(200).json({ reply: replyText });
+
   } catch (error) {
     console.error('Chat endpoint error:', error);
     return res.status(500).json({ error: error.message || 'Internal server error processing chat message.' });
