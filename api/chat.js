@@ -25,11 +25,19 @@ async function getAvailableModel(apiKey) {
 
       console.log('Available Gemini models for key:', generateModels);
 
-      // Preferred order: gemini-2.0-flash, gemini-2.5-flash, any flash model, or first available
+      // Filter out older retired model families (1.5, 2.0, 2.5)
+      const modernModels = generateModels.filter(
+        m => !m.includes('1.5') && !m.includes('2.0') && !m.includes('2.5')
+      );
+
+      // Prioritize Google's recommended active production model: gemini-3.8-flash
       const preferred =
-        generateModels.find(m => m === 'gemini-2.0-flash') ||
-        generateModels.find(m => m.includes('2.0-flash')) ||
-        generateModels.find(m => m.includes('flash')) ||
+        modernModels.find(m => m === 'gemini-3.8-flash') ||
+        modernModels.find(m => m.includes('3.8-flash')) ||
+        modernModels.find(m => m === 'gemini-3.6-flash') ||
+        modernModels.find(m => m === 'gemini-3.5-flash-lite') ||
+        modernModels.find(m => m.includes('flash')) ||
+        modernModels[0] ||
         generateModels[0];
 
       if (preferred) {
@@ -45,7 +53,8 @@ async function getAvailableModel(apiKey) {
     console.warn('Failed querying available models:', err.message);
   }
 
-  return 'gemini-2.0-flash';
+  return 'gemini-3.8-flash';
+
 }
 
 async function parseBody(req) {
