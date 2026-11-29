@@ -88,7 +88,7 @@ Always respond immediately, warmly, and concisely (1-3 sentences max). Answer di
 - Keep answers ultra-concise (1-3 sentences).
 - If asked about hiring or contacting him, share his email and phone warmly.`;
 
-    // Format chat history (keep only the last 4 messages to minimize token processing)
+    // Format chat history (keep recent messages compact)
     const formattedContents = [];
     if (Array.isArray(history)) {
       for (const item of history.slice(-4)) {
@@ -107,69 +107,78 @@ Always respond immediately, warmly, and concisely (1-3 sentences max). Answer di
       parts: [{ text: message.slice(0, 500) }]
     });
 
-    // Directly call gemini-3.8-flash for zero-overhead execution
-    const model = 'gemini-3.8-flash';
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    // High-availability models with official Google rate limits (Flash-Lite models have highest RPM & lowest latency)
+    const candidateModels = [
+      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash'
+    ];
 
-    // Low-latency configuration: low temperature and concise token budget
-    const requestPayload = {
-      systemInstruction: {
-        parts: [{ text: systemInstruction }]
-      },
-      contents: formattedContents,
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 220,
-        thinkingConfig: {
-          thinkingLevel: 'low'
+    let replyText = null;
+    let lastErrorDetails = null;
+
+    for (const model of candidateModels) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6500); // 6.5s timeout per model to prevent hanging
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemInstruction }]
+            },
+            contents: formattedContents,
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 200
+            }
+          }),
+          signal: controller.signal
+        });
+
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          const data = await response.json();
+          replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (replyText) {
+            console.log(`Success with model ${model}`);
+            break;
+          }
+        } else {
+          const errText = await response.text();
+          console.warn(`Model ${model} returned ${response.status}:`, errText);
+          lastErrorDetails = errText;
+          // Continue to next candidate model if busy (503), rate-limited (429), or error
         }
+      } catch (err) {
+        clearTimeout(timeoutId);
+        console.warn(`Model ${model} error or timeout:`, err.message);
+        lastErrorDetails = err.message;
+        // Continue to next candidate model immediately
       }
-    };
-
-    let geminiResponse = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify(requestPayload)
-    });
-
-    // Fallback: If thinkingLevel is rejected, retry without thinkingConfig
-    if (!geminiResponse.ok && geminiResponse.status === 400) {
-      delete requestPayload.generationConfig.thinkingConfig;
-      geminiResponse = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey
-        },
-        body: JSON.stringify(requestPayload)
-      });
     }
 
-    if (!geminiResponse.ok) {
-      const errText = await geminiResponse.text();
-      console.error(`Gemini error:`, errText);
-
-      let friendlyError = `Google API returned status ${geminiResponse.status}.`;
+    if (!replyText) {
+      let friendlyError = 'The AI service is temporarily experiencing high traffic. Please try again or reach out to Kamsi directly at Oyinatumbakamsi4@gmail.com.';
       try {
-        const parsed = JSON.parse(errText);
+        const parsed = JSON.parse(lastErrorDetails);
         if (parsed?.error?.message) {
           friendlyError = parsed.error.message;
         }
       } catch (_) {}
 
-      return res.status(geminiResponse.status).json({
+      return res.status(503).json({
         error: friendlyError,
-        details: errText
+        details: lastErrorDetails
       });
     }
-
-    const data = await geminiResponse.json();
-    const replyText =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "I'm sorry, I couldn't generate a response. Please reach out to Kamsi directly at Oyinatumbakamsi4@gmail.com.";
 
     return res.status(200).json({ reply: replyText });
 
