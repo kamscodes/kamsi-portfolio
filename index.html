@@ -533,5 +533,229 @@
       }
     })();
   </script>
+
+  <!-- ── Kamsi AI Chatbot Widget ── -->
+  <div id="chatbot-wrapper">
+    <!-- Chat Window -->
+    <div class="chatbot-window" id="chatbot-window" role="dialog" aria-label="Kamsi AI Assistant">
+      <div class="chatbot-header">
+        <div class="chatbot-header-info">
+          <img src="./profile.jpg" alt="Kamsi" class="chatbot-avatar" />
+          <div class="chatbot-header-text">
+            <h4>Kamsi AI <span class="chatbot-status-pill">Online</span></h4>
+            <p>Ask anything about Kamsi's work &amp; skills</p>
+          </div>
+        </div>
+        <button class="chatbot-close-btn" id="chatbot-close" aria-label="Close Chat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="chatbot-body" id="chat-messages">
+        <div class="chat-msg bot">
+          <div class="msg-content">
+            👋 Hi! I'm <strong>Kamsi AI</strong>, an assistant trained on Kamsi's background, projects, and backend expertise. Ask me anything or tap a topic below!
+          </div>
+        </div>
+        <div class="chat-chips-container" id="chat-chips">
+          <button type="button" class="chat-chip" data-query="Tell me about your TrustVault escrow project">🛡️ TrustVault Escrow</button>
+          <button type="button" class="chat-chip" data-query="What is your core backend tech stack?">💻 Tech Stack</button>
+          <button type="button" class="chat-chip" data-query="What did you do during your HNG internship?">🏢 HNG Experience</button>
+          <button type="button" class="chat-chip" data-query="Are you available for full-time or contract roles?">🚀 Availability</button>
+        </div>
+      </div>
+
+      <div class="chatbot-footer">
+        <form class="chatbot-form" id="chat-form">
+          <input
+            type="text"
+            id="chat-input"
+            class="chatbot-input"
+            placeholder="Ask about projects, stack, or experience..."
+            autocomplete="off"
+            maxlength="300"
+            required
+          />
+          <button type="submit" class="chatbot-send-btn" id="chat-send" aria-label="Send Message">
+            <svg viewBox="0 0 24 24">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Floating Launcher Button -->
+    <button class="chatbot-launcher" id="chatbot-launcher" aria-label="Toggle Kamsi AI Chat">
+      <span class="chatbot-badge"></span>
+      <svg class="launcher-chat" viewBox="0 0 24 24">
+        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
+      </svg>
+      <svg class="launcher-close" viewBox="0 0 24 24">
+        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    (function initKamsiChatbot() {
+      const wrapper = document.getElementById('chatbot-wrapper');
+      const launcher = document.getElementById('chatbot-launcher');
+      const closeBtn = document.getElementById('chatbot-close');
+      const messagesContainer = document.getElementById('chat-messages');
+      const chatForm = document.getElementById('chat-form');
+      const chatInput = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('chat-send');
+      const chipsContainer = document.getElementById('chat-chips');
+
+      if (!wrapper || !launcher) return;
+
+      const conversationHistory = [];
+      let isSubmitting = false;
+
+      function toggleChat() {
+        const isOpen = wrapper.classList.toggle('open');
+        if (isOpen) {
+          setTimeout(() => chatInput && chatInput.focus(), 250);
+        }
+      }
+
+      launcher.addEventListener('click', toggleChat);
+      if (closeBtn) closeBtn.addEventListener('click', () => wrapper.classList.remove('open'));
+
+      // Clean format response text
+      function formatMessage(text) {
+        if (!text) return '';
+        // Escape HTML
+        let escaped = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        // Bold **text**
+        escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        // Italic *text*
+        escaped = escaped.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        // Links [text](url)
+        escaped = escaped.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        // Raw links
+        escaped = escaped.replace(/(?<!href=")(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+        // Newlines to <br>
+        escaped = escaped.replace(/\n/g, '<br>');
+        return escaped;
+      }
+
+      function scrollToBottom() {
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      }
+
+      function appendMessage(role, text) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `chat-msg ${role}`;
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'msg-content';
+        contentDiv.innerHTML = formatMessage(text);
+        msgDiv.appendChild(contentDiv);
+        messagesContainer.appendChild(msgDiv);
+        scrollToBottom();
+      }
+
+      function showTypingIndicator() {
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'chat-typing';
+        typingDiv.id = 'chat-typing-indicator';
+        typingDiv.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+        messagesContainer.appendChild(typingDiv);
+        scrollToBottom();
+      }
+
+      function removeTypingIndicator() {
+        const indicator = document.getElementById('chat-typing-indicator');
+        if (indicator) indicator.remove();
+      }
+
+      async function handleSendMessage(userText) {
+        if (!userText || isSubmitting) return;
+        const text = userText.trim();
+        if (!text) return;
+
+        isSubmitting = true;
+        chatInput.value = '';
+        chatInput.disabled = true;
+        sendBtn.disabled = true;
+
+        // Hide starter chips after first user query
+        if (chipsContainer) {
+          chipsContainer.style.display = 'none';
+        }
+
+        // Render user message
+        appendMessage('user', text);
+        showTypingIndicator();
+
+        try {
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: text,
+              history: conversationHistory
+            })
+          });
+
+          removeTypingIndicator();
+
+          if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            const reply = errData.error || "Sorry, I ran into an issue connecting. Feel free to contact Kamsi at Oyinatumbakamsi4@gmail.com!";
+            appendMessage('bot', reply);
+            return;
+          }
+
+          const data = await response.json();
+          const reply = data.reply || "I didn't receive a response. Please try again or reach out to Kamsi directly!";
+
+          // Add to conversation memory
+          conversationHistory.push({ role: 'user', content: text });
+          conversationHistory.push({ role: 'assistant', content: reply });
+
+          // Keep history compact (last 8 turns)
+          if (conversationHistory.length > 8) {
+            conversationHistory.splice(0, conversationHistory.length - 8);
+          }
+
+          appendMessage('bot', reply);
+
+        } catch (err) {
+          removeTypingIndicator();
+          appendMessage('bot', "Could not reach the server right now. You can reach Kamsi directly at Oyinatumbakamsi4@gmail.com or WhatsApp (+234 902 018 0951)!");
+        } finally {
+          isSubmitting = false;
+          chatInput.disabled = false;
+          sendBtn.disabled = false;
+          chatInput.focus();
+        }
+      }
+
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleSendMessage(chatInput.value);
+      });
+
+      // Quick question chips
+      if (chipsContainer) {
+        chipsContainer.querySelectorAll('.chat-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const query = chip.getAttribute('data-query');
+            if (query) handleSendMessage(query);
+          });
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
+

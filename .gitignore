@@ -1,0 +1,15 @@
+# Environment Variables (Secrets)
+.env
+.env.local
+.env.*.local
+*.env
+
+# Dependencies & Build
+node_modules/
+.vercel
+dist/
+build/
+
+# OS Files
+.DS_Store
+Thumbs.db
