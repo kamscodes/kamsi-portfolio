@@ -40,12 +40,29 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  // Check for common variations and case sensitivity in environment variable names
+  const apiKey = (
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.GEMINI_KEY ||
+    process.env.API_KEY ||
+    process.env.gemini_api_key ||
+    process.env.google_api_key ||
+    ''
+  ).trim();
+
   if (!apiKey) {
+    const candidateKeys = Object.keys(process.env).filter(
+      k => /gemini|google|key/i.test(k)
+    );
+    const hint = candidateKeys.length > 0
+      ? ` Found related variable name(s): ${candidateKeys.join(', ')}.`
+      : '';
     return res.status(500).json({
-      error: 'GEMINI_API_KEY is not configured on Vercel. Please add GEMINI_API_KEY under Project Settings -> Environment Variables, then click "Redeploy".'
+      error: `GEMINI_API_KEY is not configured on Vercel.${hint} Please verify the name in Vercel Settings -> Environment Variables, ensure "Production" is checked, and click Redeploy.`
     });
   }
+
 
   try {
     const body = await parseBody(req);
