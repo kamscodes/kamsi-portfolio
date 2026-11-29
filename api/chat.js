@@ -1,18 +1,55 @@
+async function parseBody(req) {
+  if (req.body) {
+    if (typeof req.body === 'string') {
+      try {
+        return JSON.parse(req.body);
+      } catch (e) {
+        return {};
+      }
+    }
+    return req.body;
+  }
+  return new Promise((resolve) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+    });
+    req.on('end', () => {
+      try {
+        resolve(data ? JSON.parse(data) : {});
+      } catch (e) {
+        resolve({});
+      }
+    });
+    req.on('error', () => resolve({}));
+  });
+}
+
 export default async function handler(req, res) {
+  // CORS Headers
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
   // Only accept POST requests
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     return res.status(500).json({
-      error: 'GEMINI_API_KEY is not configured on the server. Please add it to Vercel Environment Variables.'
+      error: 'GEMINI_API_KEY is not configured on Vercel. Please add GEMINI_API_KEY under Project Settings -> Environment Variables, then click "Redeploy".'
     });
   }
 
   try {
-    const { message, history = [] } = req.body || {};
+    const body = await parseBody(req);
+    const { message, history = [] } = body || {};
 
     if (!message || typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ error: 'A message string is required.' });
@@ -70,10 +107,11 @@ Your mission is to answer questions from recruiters, hiring managers, and prospe
     const formattedContents = [];
     if (Array.isArray(history)) {
       for (const item of history.slice(-6)) {
-        if (item && item.role && item.text) {
+        const textVal = item ? (item.content || item.text) : '';
+        if (textVal && item.role) {
           formattedContents.push({
             role: item.role === 'user' ? 'user' : 'model',
-            parts: [{ text: String(item.text).slice(0, 500) }]
+            parts: [{ text: String(textVal).slice(0, 500) }]
           });
         }
       }
@@ -84,38 +122,63 @@ Your mission is to answer questions from recruiters, hiring managers, and prospe
       parts: [{ text: message.slice(0, 1000) }]
     });
 
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+    // Try gemini-2.0-flash first; fallback to gemini-1.5-flash if needed
+    const models = ['gemini-2.0-flash', 'gemini-1.5-flash'];
+    let replyText = null;
+    let lastErrorDetails = null;
 
-    const geminiResponse = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: {
-          parts: [{ text: systemInstruction }]
-        },
-        contents: formattedContents,
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 500
+    for (const model of models) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+      try {
+        const geminiResponse = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: {
+              parts: [{ text: systemInstruction }]
+            },
+            contents: formattedContents,
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: 500
+            }
+          })
+        });
+
+        if (geminiResponse.ok) {
+          const data = await geminiResponse.json();
+          replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (replyText) break;
+        } else {
+          const errText = await geminiResponse.text();
+          lastErrorDetails = errText;
+          console.error(`Gemini (${model}) error:`, errText);
         }
-      })
-    });
+      } catch (err) {
+        lastErrorDetails = err.message;
+        console.error(`Fetch to Gemini (${model}) failed:`, err);
+      }
+    }
 
-    if (!geminiResponse.ok) {
-      const errText = await geminiResponse.text();
-      console.error('Gemini API error:', errText);
+    if (!replyText) {
+      let friendlyError = 'Could not generate a response from Gemini.';
+      try {
+        const parsed = JSON.parse(lastErrorDetails);
+        if (parsed?.error?.message) {
+          friendlyError = parsed.error.message;
+        }
+      } catch (_) {}
+
       return res.status(502).json({
-        error: 'Failed to get response from AI provider.',
-        details: errText
+        error: friendlyError,
+        details: lastErrorDetails
       });
     }
 
-    const data = await geminiResponse.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't generate a response. Please reach out to Kamsi directly at Oyinatumbakamsi4@gmail.com.";
-
-    return res.status(200).json({ reply });
+    return res.status(200).json({ reply: replyText });
   } catch (error) {
     console.error('Chat endpoint error:', error);
-    return res.status(500).json({ error: 'Internal server error processing chat message.' });
+    return res.status(500).json({ error: error.message || 'Internal server error processing chat message.' });
   }
 }
