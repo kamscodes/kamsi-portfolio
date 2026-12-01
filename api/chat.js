@@ -51,8 +51,9 @@ export default async function handler(req, res) {
   ).trim();
 
   if (!apiKey) {
+    console.error('[Kamsi AI] Missing GEMINI_API_KEY environment variable on server.');
     return res.status(500).json({
-      error: 'GEMINI_API_KEY is not configured on Vercel. Please add it to Project Settings -> Environment Variables, ensure "Production" is checked, and click Redeploy.'
+      error: "I'm taking a quick break right now. Feel free to reach out to Kamsi directly at Oyinatumbakamsi4@gmail.com or +234 902 018 0951!"
     });
   }
 
@@ -61,7 +62,8 @@ export default async function handler(req, res) {
     const { message, history = [] } = body || {};
 
     if (!message || typeof message !== 'string' || !message.trim()) {
-      return res.status(400).json({ error: 'A message string is required.' });
+      console.warn('[Kamsi AI] Received empty or invalid message payload.');
+      return res.status(400).json({ error: 'Please type a message so I can help you!' });
     }
 
     const systemInstruction = `You are "Kamsi AI", an intelligent, friendly, and fast assistant representing Kamsi Oyinatumba on his portfolio website.
@@ -166,24 +168,18 @@ Always respond immediately, warmly, and concisely (1-3 sentences max). Answer di
     }
 
     if (!replyText) {
-      let friendlyError = 'The AI service is temporarily experiencing high traffic. Please try again or reach out to Kamsi directly at Oyinatumbakamsi4@gmail.com.';
-      try {
-        const parsed = JSON.parse(lastErrorDetails);
-        if (parsed?.error?.message) {
-          friendlyError = parsed.error.message;
-        }
-      } catch (_) {}
-
+      console.error('[Kamsi AI] All Gemini models failed. Last error:', lastErrorDetails);
       return res.status(503).json({
-        error: friendlyError,
-        details: lastErrorDetails
+        error: "I'm getting a lot of questions right now! Please wait a moment and try again, or reach out to Kamsi at Oyinatumbakamsi4@gmail.com."
       });
     }
 
     return res.status(200).json({ reply: replyText });
 
   } catch (error) {
-    console.error('Chat endpoint error:', error);
-    return res.status(500).json({ error: error.message || 'Internal server error processing chat message.' });
+    console.error('[Kamsi AI] Unexpected server error:', error);
+    return res.status(500).json({
+      error: "Something went wrong on my end. Please try again in a moment, or contact Kamsi directly at Oyinatumbakamsi4@gmail.com!"
+    });
   }
 }

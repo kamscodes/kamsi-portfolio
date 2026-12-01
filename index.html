@@ -710,12 +710,14 @@
 
           if (!response.ok) {
             const errData = await response.json().catch(() => ({}));
+            console.error('[Kamsi AI] Request failed:', response.status, errData);
+
             let reply = errData.error;
             if (!reply) {
-              if (response.status === 404) {
-                reply = "API route /api/chat was not found (404). Please ensure the latest Vercel deployment has finished building.";
+              if (response.status === 429 || response.status === 503) {
+                reply = "I'm getting a lot of questions right now! Please wait a few seconds and try again.";
               } else {
-                reply = `Server returned error (${response.status}). Please check Vercel deployment function logs.`;
+                reply = "Sorry, I'm having trouble responding right now. Please try again in a moment, or reach out to Kamsi at Oyinatumbakamsi4@gmail.com!";
               }
             }
             appendMessage('bot', reply);
@@ -723,7 +725,7 @@
           }
 
           const data = await response.json();
-          const reply = data.reply || "I didn't receive a response. Please try again or reach out to Kamsi directly!";
+          const reply = data.reply || "I didn't quite catch that. Could you try asking again?";
 
           // Add to conversation memory
           conversationHistory.push({ role: 'user', content: text });
@@ -737,9 +739,9 @@
           appendMessage('bot', reply);
 
         } catch (err) {
-          console.error('Chat error:', err);
+          console.error('[Kamsi AI] Network or connection error:', err);
           removeTypingIndicator();
-          appendMessage('bot', "Could not reach /api/chat. If you are testing locally, serverless API routes require Vercel (`vercel dev`) to run. If on Vercel, check that the latest build is deployed.");
+          appendMessage('bot', "I'm having trouble connecting right now. Please check your internet connection and try again, or contact Kamsi at Oyinatumbakamsi4@gmail.com.");
         } finally {
           isSubmitting = false;
           chatInput.disabled = false;
